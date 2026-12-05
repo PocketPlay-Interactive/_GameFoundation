@@ -38,7 +38,7 @@ Core Unity dùng chung: bootstrap, lưu dữ liệu, audio, pooling, UI và các
 3. Thêm gameplay và UI của game vào scene. Nếu cần khởi tạo data riêng, thêm một [module của game](#module-của-game).
 4. Lưu scene và đưa scene vào build settings.
 
-`Manager` đọc save khi khởi động, khởi tạo các module rồi phát `OnFoundationReady`. `ManagerCoordinator` mặc định có thời gian loading tối thiểu 15 giây; chỉnh `Completion Delay Seconds` trong Inspector theo game. Nếu tắt `Auto Complete On Timeout`, game cần gọi `CompleteLoading()` để kết thúc loading.
+`Manager` đọc save khi khởi động, khởi tạo các module rồi phát `OnFoundationReady`. `ManagerCoordinator` có thời gian loading tối thiểu 15 giây (giá trị nhỏ hơn bị nâng lên 15; `Completion Delay Seconds` chỉ tăng được). Loading không tự ẩn sau `OnFoundationReady`; project gọi `Manager.Get().NotifyFirstScreenReady()` sau khi mở màn hình đầu. Nếu tắt `Auto Complete On Timeout`, game cần gọi `CompleteLoading()` để kết thúc loading.
 
 ## Mở rộng từng phần
 

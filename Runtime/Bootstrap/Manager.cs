@@ -47,8 +47,8 @@ public class Manager : SingletonGlobal<Manager>
 
     private IEnumerator InitializeBootstrap()
     {
-        // SDK init (ads, Firebase...) runs in parallel and never gates Foundation ready.
-        StartCoroutine(InitializeSdkThroughCoordinator());
+        // SDK init (ads, Firebase...) never gates Foundation ready or the first screen.
+        StartSdkInitialization();
         yield return InitializeExtensionModules();
 
         if (managerCoordinator == null)
@@ -61,14 +61,17 @@ public class Manager : SingletonGlobal<Manager>
         yield return new WaitUntil(() => foundationCompleted);
     }
 
-    private IEnumerator InitializeSdkThroughCoordinator()
+    // One coroutine per handler: a slow or failing SDK cannot delay the others.
+    private void StartSdkInitialization()
     {
         var handlers = OnSdkInitializationRequested?.GetInvocationList();
-        if (handlers == null) yield break;
+        if (handlers == null) return;
 
         foreach (Func<IEnumerator> handler in handlers)
         {
-            yield return handler();
+            IEnumerator routine = handler();
+            if (routine != null)
+                StartCoroutine(routine);
         }
     }
 
@@ -94,7 +97,7 @@ public class Manager : SingletonGlobal<Manager>
 
     public void SetBootstrapCompletion()
     {
-        managerCoordinator?.SetCompletionDelay(14.5f);
+        managerCoordinator?.SetCompletionDelay(15.0f);
     }
 
     public void SetBootstrapCompletionDelay(float seconds)
@@ -105,7 +108,8 @@ public class Manager : SingletonGlobal<Manager>
     /// <summary>Call after the project's first screen is open; hides LoadingCanvas.</summary>
     public void NotifyFirstScreenReady()
     {
-        managerCoordinator?.NotifyFirstScreenReady();
+        if (managerCoordinator != null)
+            managerCoordinator.NotifyFirstScreenReady();
     }
 
     public void CompleteBootstrap()

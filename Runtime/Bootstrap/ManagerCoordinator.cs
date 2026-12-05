@@ -10,6 +10,8 @@ public class ManagerCoordinator : MonoBehaviour
     [SerializeField] private bool autoCompleteOnTimeout = true;
     [SerializeField] private float completionDelaySeconds = 15.0f;
 
+    private const float MinCompletionDelaySeconds = 15.0f;
+
     private Manager manager;
     private bool completionStarted;
     private bool completionRequested;
@@ -26,18 +28,17 @@ public class ManagerCoordinator : MonoBehaviour
 
     protected virtual void OnDisable()
     {
-        if (manager == null) return;
+        if (manager != null)
+        {
+            manager.OnSdkInitializationRequested -= InitializeSdkAsync;
+            manager.OnApplicationResumed -= HandleApplicationResumed;
+            manager.OnFoundationReady -= HandleFoundationReady;
+            manager = null;
+        }
 
-        manager.OnSdkInitializationRequested -= InitializeSdkAsync;
-        manager.OnApplicationResumed -= HandleApplicationResumed;
-        manager.OnFoundationReady -= HandleFoundationReady;
-        manager = null;
-    }
-
-    protected virtual void OnDestroy()
-    {
-        // Never leave the loading screen stuck if the coordinator goes away before the first screen is reported.
-        if (loadingCanvas != null)
+        // Disable and destroy both land here. Without the coordinator nothing can finish loading, so never leave it stuck.
+        // isActiveAndEnabled skips the call when the whole hierarchy is already deactivating (loading is hidden then anyway).
+        if (loadingCanvas != null && loadingCanvas.isActiveAndEnabled)
             loadingCanvas.Hide(0f);
     }
 
@@ -68,7 +69,7 @@ public class ManagerCoordinator : MonoBehaviour
         if (!completionStarted)
             return;
 
-        if (loadingElapsed < Mathf.Max(0f, completionDelaySeconds))
+        if (loadingElapsed < Mathf.Max(MinCompletionDelaySeconds, completionDelaySeconds))
             return;
 
         if (!IsCompletionReady() && !autoCompleteOnTimeout)
@@ -105,7 +106,7 @@ public class ManagerCoordinator : MonoBehaviour
 
     public void SetCompletionDelay(float seconds)
     {
-        completionDelaySeconds = Mathf.Max(0f, seconds);
+        completionDelaySeconds = Mathf.Max(MinCompletionDelaySeconds, seconds);
     }
 
     public void CompleteLoading()

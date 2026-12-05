@@ -14,6 +14,9 @@ public class LoadingCanvas : MonoBehaviour
     {
         _waitingToHide = false;
         gameObject.Show();
+        // Loading is always fully opaque; guards scenes that serialized alpha = 0 (black gap).
+        if (TryGetComponent(out CanvasGroup group))
+            group.alpha = 1f;
         _isFilling = true;
         _fillTimer = 0f;
         _fillDuration = fillTime;
@@ -57,6 +60,10 @@ public class LoadingCanvas : MonoBehaviour
     {
         _isFilling = false;
         _onFillComplete = null;
-        _waitingToHide = false;
+        if (_waitingToHide)
+        {
+            _waitingToHide = false;
+            gameObject.Hide();
+        }
     }
 }

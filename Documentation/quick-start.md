@@ -10,7 +10,7 @@ Thêm package qua Unity Package Manager hoặc `Packages/manifest.json`:
 
 ## Scene tối thiểu
 
-`ManagerCoordinator` phát `OnFoundationReady` sau `Completion Delay Seconds` (mặc định `15` giây, đổi bằng Inspector hoặc `Manager.Get().SetBootstrapCompletionDelay(3f)`). `LoadingCanvas` hiện ngay lúc khởi động và **không tự ẩn** sau `OnFoundationReady`. Khi màn hình đầu tiên đã mở, project gọi:
+`ManagerCoordinator` phát `OnFoundationReady` sau `Completion Delay Seconds` (mặc định và tối thiểu `15` giây; giá trị nhỏ hơn bị nâng lên 15, chỉ tăng được qua Inspector hoặc `Manager.Get().SetBootstrapCompletionDelay(20f)`). `LoadingCanvas` hiện ngay lúc khởi động và **không tự ẩn** sau `OnFoundationReady`. Khi màn hình đầu tiên đã mở, project gọi:
 
 ```csharp
 Manager.Get().NotifyFirstScreenReady();
