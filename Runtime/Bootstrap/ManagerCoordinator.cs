@@ -9,6 +9,7 @@ public class ManagerCoordinator : MonoBehaviour
     [SerializeField] private bool waitForExternalCompletion = true;
     [SerializeField] private bool autoCompleteOnTimeout = true;
     [SerializeField] private float completionDelaySeconds = 15.0f;
+    [SerializeField] private bool useUnscaledTime = true;
 
     private const float MinCompletionDelaySeconds = 15.0f;
 
@@ -65,7 +66,7 @@ public class ManagerCoordinator : MonoBehaviour
         if (!loadingStarted || manager == null || manager.IsFoundationReady)
             return;
 
-        loadingElapsed += Time.unscaledDeltaTime;
+        loadingElapsed += useUnscaledTime ? Time.unscaledDeltaTime : Time.deltaTime;
         if (!completionStarted)
             return;
 
