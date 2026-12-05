@@ -139,9 +139,7 @@ public static class SceneInstallerMenu
         canvas.sortingOrder = 999;
         go.AddComponent<CanvasScaler>();
         go.AddComponent<GraphicRaycaster>();
-        go.AddComponent<CanvasGroup>();
         LoadingCanvas loading = go.AddComponent<LoadingCanvas>();
-        SetReference(new SerializedObject(loading).FindProperty("canvasGroup"), go.GetComponent<CanvasGroup>(), apply: true);
 
         GameObject bg = new GameObject("Background", typeof(RectTransform), typeof(Image));
         bg.transform.SetParent(go.transform, false);

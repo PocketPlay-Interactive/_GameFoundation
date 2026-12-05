@@ -62,7 +62,7 @@ Scene
     +-- Concurrency
 ~~~
 
-`LoadingCanvas` là UI loading tùy chọn. `Manager.HideLoading(delay)` dùng để ẩn loading sau khi game sẵn sàng.
+`LoadingCanvas` là UI loading tùy chọn. `Manager.NotifyFirstScreenReady()` dùng để ẩn loading sau khi project mở màn hình đầu tiên. `LoadingCanvas` chỉ bật/tắt GameObject, không dùng `CanvasGroup`.
 
 ### Concurrency
 

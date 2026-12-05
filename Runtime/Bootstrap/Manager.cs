@@ -47,7 +47,8 @@ public class Manager : SingletonGlobal<Manager>
 
     private IEnumerator InitializeBootstrap()
     {
-        yield return InitializeSdkThroughCoordinator();
+        // SDK init (ads, Firebase...) runs in parallel and never gates Foundation ready.
+        StartCoroutine(InitializeSdkThroughCoordinator());
         yield return InitializeExtensionModules();
 
         if (managerCoordinator == null)
@@ -93,7 +94,18 @@ public class Manager : SingletonGlobal<Manager>
 
     public void SetBootstrapCompletion()
     {
-        managerCoordinator?.SetCompletionDelay(15.0f);
+        managerCoordinator?.SetCompletionDelay(14.5f);
+    }
+
+    public void SetBootstrapCompletionDelay(float seconds)
+    {
+        managerCoordinator?.SetCompletionDelay(seconds);
+    }
+
+    /// <summary>Call after the project's first screen is open; hides LoadingCanvas.</summary>
+    public void NotifyFirstScreenReady()
+    {
+        managerCoordinator?.NotifyFirstScreenReady();
     }
 
     public void CompleteBootstrap()
