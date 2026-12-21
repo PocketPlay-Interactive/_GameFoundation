@@ -1,6 +1,7 @@
 ﻿#if UNITY_EDITOR
 using System.IO;
 using UnityEngine;
+using Object = UnityEngine.Object;
 using UnityEditor;
 using UnityEditor.Callbacks;
 using UnityEditor.Build;
@@ -88,31 +89,82 @@ namespace MoreMountains.NiceVibrations
             }
         }
 
+        private const string HEADER_GUID = "88b4979ff1a0248bfb77546e7e843696";
+        private const string MODULEMAP_GUID = "6cc9b30fec8fd462cb317c9735b5bec5";
+        private const string HEADER_NAME = "UnitySwift-Bridging-Header.h";
+        private const string MODULEMAP_NAME = "module.modulemap";
+
         /// <summary>
-        /// Determines the paths based on the files bound in the MMNVPathDefinition asset
+        /// Determines the paths based on the files bound in the MMNVPathDefinition asset.
+        /// Falls back to GUID, then to a search by name, when the asset reference is broken (ex: Unity 6.3 unknown fileID).
         /// </summary>
-        public static void DeterminePaths()
+        public static void DeterminePaths(string xcodeProjectPath)
         {
-            _pluginPath = "";
-
-            if (_mmnvPath != null)
-            {
-                _pluginPath = AssetDatabase.GetAssetPath(_mmnvPath.Header);
-                _headerFileName = System.IO.Path.GetFileName(_pluginPath);
-                _headerFileUnityPath = _pluginPath;
-
-                _pluginPath = ReplaceFirst(_pluginPath, "Assets", "Libraries");
-                _pluginPath = _pluginPath.Replace(_headerFileName, "");
-                _headerFileXCodePath = _pluginPath + _headerFileName;
-
-                _moduleFileUnityPath = AssetDatabase.GetAssetPath(_mmnvPath.ModuleMap);
-                _moduleFileName = System.IO.Path.GetFileName(_moduleFileUnityPath);
-                _moduleFileXCodePath = _pluginPath + _moduleFileName;
-            }
-            else
+            if (_mmnvPath == null)
             {
                 Debug.LogError("[MMNVBuildPostProcessor] No MMNVPath asset could be found. Make sure you have one named MMNVPathDefinition in a Resources folder.");
             }
+
+            _headerFileUnityPath = ResolveUnityPath(_mmnvPath != null ? _mmnvPath.Header : null, HEADER_GUID, HEADER_NAME);
+            _moduleFileUnityPath = ResolveUnityPath(_mmnvPath != null ? _mmnvPath.ModuleMap : null, MODULEMAP_GUID, MODULEMAP_NAME);
+            _headerFileName = Path.GetFileName(_headerFileUnityPath);
+            _moduleFileName = Path.GetFileName(_moduleFileUnityPath);
+
+            // Unity copies Assets/x and Packages/x to <xcode>/Libraries/x
+            string xcodeDir = Path.GetDirectoryName(ToXcodeRelativePath(_headerFileUnityPath)).Replace('\\', SEPARATOR);
+
+            if (!File.Exists(Path.Combine(xcodeProjectPath, xcodeDir, _headerFileName)))
+            {
+                string librariesDir = Path.Combine(xcodeProjectPath, "Libraries");
+                string found = null;
+                if (Directory.Exists(librariesDir))
+                {
+                    foreach (string candidate in Directory.GetFiles(librariesDir, HEADER_NAME, SearchOption.AllDirectories))
+                    {
+                        if (candidate.Replace('\\', SEPARATOR).Contains("NiceVibrations")) { found = candidate; break; }
+                    }
+                }
+                if (found == null)
+                {
+                    throw new FileNotFoundException("[MMNVBuildPostProcessor] " + HEADER_NAME + " not found in Xcode export (" + librariesDir + "). Expected at " + xcodeDir);
+                }
+                xcodeDir = Path.GetDirectoryName(found).Substring(xcodeProjectPath.Length).Trim('\\', '/').Replace('\\', SEPARATOR);
+                Debug.LogWarning("[MMNVBuildPostProcessor] Header not at expected Xcode path, using " + xcodeDir);
+            }
+
+            _pluginPath = xcodeDir + SEPARATOR;
+            _headerFileXCodePath = _pluginPath + _headerFileName;
+            _moduleFileXCodePath = _pluginPath + _moduleFileName;
+        }
+
+        private static string ResolveUnityPath(Object asset, string guid, string fileName)
+        {
+            string path = asset != null ? AssetDatabase.GetAssetPath(asset) : "";
+            if (string.IsNullOrEmpty(path))
+            {
+                path = AssetDatabase.GUIDToAssetPath(guid);
+            }
+            if (string.IsNullOrEmpty(path))
+            {
+                foreach (string g in AssetDatabase.FindAssets(Path.GetFileNameWithoutExtension(fileName)))
+                {
+                    string candidate = AssetDatabase.GUIDToAssetPath(g);
+                    if (Path.GetFileName(candidate) == fileName && candidate.Contains("NiceVibrations")) { path = candidate; break; }
+                }
+            }
+            if (string.IsNullOrEmpty(path))
+            {
+                throw new FileNotFoundException("[MMNVBuildPostProcessor] Could not locate " + fileName + " (guid " + guid + "). Re-bind it in MMNVPathDefinition.");
+            }
+            return path;
+        }
+
+        private static string ToXcodeRelativePath(string unityPath)
+        {
+            unityPath = unityPath.Replace('\\', SEPARATOR);
+            if (unityPath.StartsWith("Assets/")) { return "Libraries/" + unityPath.Substring("Assets/".Length); }
+            if (unityPath.StartsWith("Packages/")) { return "Libraries/" + unityPath.Substring("Packages/".Length); }
+            return "Libraries/" + unityPath;
         }
 
         /// <summary>
@@ -122,7 +174,7 @@ namespace MoreMountains.NiceVibrations
         public static void ConfigureXCodeProjectForNativePlugin(string xcodeProjectPath)
         {
             GetMMNVPath();
-            DeterminePaths();
+            DeterminePaths(xcodeProjectPath);
 
             string pbxProjectPath = PBXProject.GetPBXProjectPath(xcodeProjectPath);
             PBXProject pbxProject = new PBXProject();
@@ -179,7 +231,7 @@ namespace MoreMountains.NiceVibrations
 
             // we copy the module file to the project
             string projFileDir = System.IO.Path.GetDirectoryName(pbxProjectPath);
-            string moduleFilePath = Application.dataPath + SEPARATOR + ".." + SEPARATOR + _moduleFileUnityPath;
+            string moduleFilePath = Path.GetFullPath(_moduleFileUnityPath); // resolves Assets/, Packages/ and PackageCache
             string destination = projFileDir + SEPARATOR + ".." + SEPARATOR + pluginPath + _moduleFileName;
             if (!Directory.Exists (Path.GetDirectoryName(destination)))
             {

@@ -2,6 +2,12 @@
 
 All notable changes to this package are documented in this file.
 
+## [1.1.1] - 2026-12-21
+
+### Fixed
+
+- NiceVibrations iOS post-process: no more `String cannot be of zero length` on Unity 6000.3 (broken `MMNVPathDefinition` header fileID); header/modulemap now fall back to GUID then name search and throw a clear error if missing. Paths map `Assets/` and `Packages/` to Xcode `Libraries/`, verified against the Xcode export, so `SWIFT_INCLUDE_PATHS` is correct when installed via UPM. `module.modulemap` is copied via `Path.GetFullPath`, which works from `Library/PackageCache`.
+
 ## [1.1.0] - 2026-11-24
 
 ### Fixed
