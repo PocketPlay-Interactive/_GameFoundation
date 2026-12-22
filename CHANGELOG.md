@@ -2,6 +2,12 @@
 
 All notable changes to this package are documented in this file.
 
+## [1.1.2] - 2026-12-22
+
+### Fixed
+
+- iOS Torch: added missing native plugin `Torch/Plugins/iOS/TorchFlash.mm` (`_TurnOnFlash` / `_TurnOffFlash`), fixing `Undefined symbol` at Xcode link.
+
 ## [1.1.1] - 2026-12-21
 
 ### Fixed
